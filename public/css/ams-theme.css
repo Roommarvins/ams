@@ -1,0 +1,3 @@
+/* HTU AMS — Theme entry (v2 institutional redesign)
+   Loads design system; legacy class names mapped in ams-design.css */
+@import url('ams-design.css');
