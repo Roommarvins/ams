@@ -14,7 +14,15 @@ class EventRegistration extends Model
         'event_id',
         'user_id',
         'status',
+        'payment_status',
+        'payment_reference',
     ];
+
+    public function isPaidAndComplete(): bool
+    {
+        return $this->status === 'registered'
+            && ($this->payment_status === null || $this->payment_status === 'completed');
+    }
 
     public function event(): BelongsTo
     {

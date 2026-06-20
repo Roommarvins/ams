@@ -59,13 +59,13 @@
                     <div class="landing-hero-stats row g-3">
                         <div class="col-4">
                             <div class="landing-stat">
-                                <strong>{{ number_format($graduateCount) }}+</strong>
-                                <span>Graduates</span>
+                                <strong data-count-to="{{ $graduateCount }}" data-suffix="+">0+</strong>
+                                <span>Verified graduates</span>
                             </div>
                         </div>
                         <div class="col-4">
                             <div class="landing-stat">
-                                <strong>{{ $eventCount }}</strong>
+                                <strong data-count-to="{{ $eventCount }}">0</strong>
                                 <span>Upcoming events</span>
                             </div>
                         </div>
@@ -282,5 +282,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     @include('partials.lucide-scripts')
+    <script src="{{ asset('js/landing-countup.js') }}" defer></script>
 </body>
 </html>

@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\AlumniProfile;
 use App\Models\StudentProfile;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -67,7 +68,11 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'role' => 'alumni',
-        ]);
+        ])->afterCreating(function (User $user) {
+            if (! $user->alumniProfile) {
+                AlumniProfile::factory()->create(['user_id' => $user->id]);
+            }
+        });
     }
 
     public function admin(): static

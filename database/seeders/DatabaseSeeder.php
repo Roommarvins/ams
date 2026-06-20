@@ -9,26 +9,25 @@ use App\Models\JobPost;
 use App\Models\StudentProfile;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $admin = User::firstOrCreate(
+        $admin = User::updateOrCreate(
             ['email' => 'admin@htu.edu.gh'],
             [
                 'name' => 'HTU Admin',
-                'password' => Hash::make('password'),
+                'password' => 'password',
             ]
         );
         $admin->forceFill(['role' => 'admin', 'status' => 'approved', 'email_verified_at' => now()])->save();
 
-        $alumniOne = User::firstOrCreate(
+        $alumniOne = User::updateOrCreate(
             ['email' => 'alumni@htu.edu.gh'],
             [
                 'name' => 'Jane Alumni',
-                'password' => Hash::make('password'),
+                'password' => 'password',
             ]
         );
         $alumniOne->forceFill(['role' => 'alumni', 'status' => 'approved', 'email_verified_at' => now()])->save();
@@ -51,7 +50,7 @@ class DatabaseSeeder extends Seeder
             ['email' => 'kwame@htu.edu.gh'],
             [
                 'name' => 'Kwame Mensah',
-                'password' => Hash::make('password'),
+                'password' => 'password',
             ]
         );
         $alumniTwo->forceFill(['role' => 'alumni', 'status' => 'approved', 'email_verified_at' => now()])->save();
@@ -74,7 +73,7 @@ class DatabaseSeeder extends Seeder
             ['email' => 'amara@htu.edu.gh'],
             [
                 'name' => 'Amara Osei',
-                'password' => Hash::make('password'),
+                'password' => 'password',
             ]
         );
         $alumniThree->forceFill(['role' => 'alumni', 'status' => 'approved', 'email_verified_at' => now()])->save();
@@ -97,7 +96,7 @@ class DatabaseSeeder extends Seeder
             ['email' => 'kofi@htu.edu.gh'],
             [
                 'name' => 'Kofi Asante',
-                'password' => Hash::make('password'),
+                'password' => 'password',
             ]
         );
         $alumniFour->forceFill(['role' => 'alumni', 'status' => 'approved', 'email_verified_at' => now()])->save();
@@ -116,11 +115,11 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        $student = User::firstOrCreate(
+        $student = User::updateOrCreate(
             ['email' => '0325060001@htu.edu.gh'],
             [
                 'name' => 'John Student',
-                'password' => Hash::make('password'),
+                'password' => 'password',
             ]
         );
         $student->forceFill([
@@ -144,7 +143,7 @@ class DatabaseSeeder extends Seeder
             ['email' => 'pending@htu.edu.gh'],
             [
                 'name' => 'Pending Alumni',
-                'password' => Hash::make('password'),
+                'password' => 'password',
             ]
         );
         $pending->forceFill(['role' => 'alumni', 'status' => 'pending'])->save();

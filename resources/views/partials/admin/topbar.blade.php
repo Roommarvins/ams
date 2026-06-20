@@ -19,6 +19,8 @@
     </div>
 
     <div class="admin-topbar__right">
+        @include('partials.theme-toggle')
+
         @auth
             @include('partials.notifications-dropdown')
         @endauth
@@ -34,7 +36,13 @@
                     aria-expanded="false"
                     id="adminUserMenu"
                 >
-                    <span class="ams-user-avatar admin-topbar__avatar" aria-hidden="true">{{ $user->initials() }}</span>
+                    <span class="ams-user-avatar admin-topbar__avatar" aria-hidden="true">
+                        @if($user->avatarUrl())
+                            <img src="{{ $user->avatarUrl() }}" alt="" class="ams-avatar-photo ams-avatar-initials--sm" width="32" height="32">
+                        @else
+                            {{ $user->initials() }}
+                        @endif
+                    </span>
                     <span class="admin-topbar__user-name d-none d-md-inline">{{ $user->name }}</span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end admin-topbar__user-menu" aria-labelledby="adminUserMenu">

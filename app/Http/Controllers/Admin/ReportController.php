@@ -10,6 +10,7 @@ use App\Models\EventRegistration;
 use App\Models\JobPost;
 use App\Models\MentorshipRequest;
 use App\Models\User;
+use App\Models\VerifiedGraduate;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -31,6 +32,7 @@ class ReportController extends Controller
         return view('admin.reports.index', [
             'stats' => [
                 'users_total' => User::count(),
+                'verified_graduates' => VerifiedGraduate::count(),
                 'users_by_role' => $usersByRole,
                 'alumni_count' => User::where('role', 'alumni')->where('status', 'approved')->count(),
                 'student_count' => User::where('role', 'student')->where('status', 'approved')->count(),

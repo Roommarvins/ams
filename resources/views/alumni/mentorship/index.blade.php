@@ -5,12 +5,12 @@
 @section('content')
 @include('partials.portal-page-header', [
     'title' => 'Assigned Mentorship Requests',
-    'subtitle' => 'Review and respond to student mentorship requests assigned to you.',
+    'subtitle' => 'Review and respond to direct student mentorship requests.',
 ])
 
-<div class="card portal-card">
+<div class="admin-card portal-card">
     <div class="table-responsive">
-        <table class="table table-hover mb-0">
+        <table class="table table-hover mb-0 portal-data-table">
             <thead>
                 <tr>
                     <th>Student</th>
@@ -27,16 +27,7 @@
                         <td>{{ $request->field_of_interest }}</td>
                         <td class="small">{{ Str::limit($request->message, 80) }}</td>
                         <td>
-                            @php
-                                $badge = match($request->status) {
-                                    'pending' => 'warning',
-                                    'accepted' => 'success',
-                                    'declined' => 'danger',
-                                    'completed' => 'info',
-                                    default => 'secondary',
-                                };
-                            @endphp
-                            <span class="badge bg-{{ $badge }}">{{ ucfirst($request->status) }}</span>
+                            <span class="badge badge-status badge-status--{{ $request->status }}">{{ ucfirst($request->status) }}</span>
                         </td>
                         <td class="text-end">
                             @if($request->status === 'pending')
@@ -51,7 +42,7 @@
                                     <button type="submit" class="btn btn-danger btn-sm">Decline</button>
                                 </form>
                             @elseif(in_array($request->status, ['accepted', 'completed']) && $request->conversation)
-                                <a href="{{ route('conversations.show', $request->conversation) }}" class="btn btn-primary btn-sm">Open Chat</a>
+                                <a href="{{ route('chat.show', $request->conversation) }}" class="btn btn-primary btn-sm">Open Chat</a>
                             @else
                                 <span class="text-muted small">—</span>
                             @endif
@@ -59,9 +50,9 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5">
+                        <td colspan="5" class="border-0">
                             @include('partials.portal-empty-state', [
-                                'icon' => 'handshake',
+                                'illustration' => 'images/illustrations/empty-mentorship.svg',
                                 'title' => 'No mentorship requests yet',
                                 'message' => 'When students request your guidance, they will appear here.',
                             ])

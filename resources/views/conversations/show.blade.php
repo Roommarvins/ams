@@ -64,5 +64,6 @@
 @endsection
 
 @push('scripts')
+<script src="{{ asset('js/ams-voice-player.js') }}"></script>
 <script src="{{ asset('js/ams-chat.js') }}"></script>
 @endpush

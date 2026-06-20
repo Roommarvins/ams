@@ -10,9 +10,11 @@
 
 <div class="card portal-card">
     <div class="card-body p-4">
-        <form method="POST" action="{{ route('student.profile.update') }}">
+        <form method="POST" action="{{ route('student.profile.update') }}" enctype="multipart/form-data">
             @csrf
             @method('PUT')
+
+            @include('partials.portal.avatar-upload-field')
 
             <div class="portal-profile-section">
                 <h2 class="portal-profile-section__title">Academic information</h2>

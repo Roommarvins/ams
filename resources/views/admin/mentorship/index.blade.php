@@ -5,7 +5,7 @@
 @section('content')
 <div class="mb-4">
     <h1 class="h3 mb-1">Mentorship Requests</h1>
-    <p class="mb-0 ams-page-subtitle">Assign alumni mentors and manage request statuses.</p>
+    <p class="mb-0 ams-page-subtitle">View and manage direct student-to-alumni mentorship requests.</p>
 </div>
 
 <div class="card admin-card mb-4">
@@ -38,7 +38,8 @@
                     <th>Mentor</th>
                     <th>Status</th>
                     <th>Submitted</th>
-                    <th class="text-end">Manage</th>
+                    <th>Message</th>
+                    <th class="text-end">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -60,64 +61,18 @@
                             <span class="badge bg-{{ $badge }}">{{ ucfirst($request->status) }}</span>
                         </td>
                         <td>{{ $request->created_at->format('M d, Y') }}</td>
+                        <td class="small text-muted">{{ Str::limit($request->message, 80) }}</td>
                         <td class="text-end">
-                            <button type="button" class="btn btn-primary btn-sm"
-                                    data-bs-toggle="modal" data-bs-target="#manageModal{{ $request->id }}">
-                                Manage
-                            </button>
+                            <form method="POST" action="{{ route('admin.mentorship.destroy', $request) }}" class="d-inline" onsubmit="return confirm('Delete this mentorship request? This will also remove any associated chat conversation.')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
                         </td>
                     </tr>
-
-                    <div class="modal fade" id="manageModal{{ $request->id }}" tabindex="-1">
-                        <div class="modal-dialog modal-lg">
-                            <div class="modal-content">
-                                <form method="POST" action="{{ route('admin.mentorship.update', $request) }}">
-                                    @csrf
-                                    @method('PATCH')
-                                    <div class="modal-header">
-                                        <h5 class="modal-title">Manage Request — {{ $request->student->name }}</h5>
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                    </div>
-                                    <div class="modal-body">
-                                        <div class="mb-3">
-                                            <label class="form-label text-muted small">Student Message</label>
-                                            <p class="mb-0">{{ $request->message }}</p>
-                                        </div>
-                                        <div class="row g-3">
-                                            <div class="col-md-6">
-                                                <label for="alumni_id_{{ $request->id }}" class="form-label">Assign Alumni Mentor</label>
-                                                <select name="alumni_id" id="alumni_id_{{ $request->id }}" class="form-select">
-                                                    <option value="">— Not assigned —</option>
-                                                    @foreach($alumni as $alumnus)
-                                                        <option value="{{ $alumnus->id }}" @selected($request->alumni_id == $alumnus->id)>{{ $alumnus->name }}</option>
-                                                    @endforeach
-                                                </select>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <label for="status_{{ $request->id }}" class="form-label">Status</label>
-                                                <select name="status" id="status_{{ $request->id }}" class="form-select" required>
-                                                    @foreach(['pending', 'accepted', 'declined', 'completed'] as $status)
-                                                        <option value="{{ $status }}" @selected($request->status === $status)>{{ ucfirst($status) }}</option>
-                                                    @endforeach
-                                                </select>
-                                            </div>
-                                            <div class="col-12">
-                                                <label for="admin_notes_{{ $request->id }}" class="form-label">Admin Notes</label>
-                                                <textarea name="admin_notes" id="admin_notes_{{ $request->id }}" rows="3" class="form-control">{{ $request->admin_notes }}</textarea>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="modal-footer">
-                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                                        <button type="submit" class="btn btn-primary">Save Changes</button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
                 @empty
                     <tr>
-                        <td colspan="6">
+                        <td colspan="7">
                             <div class="ams-empty-state">
                                 No mentorship requests yet.
                             </div>

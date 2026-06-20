@@ -17,26 +17,19 @@
     $isPortalUser = auth()->check()
         && auth()->user()->isApproved()
         && (auth()->user()->isAlumni() || auth()->user()->isStudent());
-
-    $portalDashboardActive = $isPortalUser && request()->routeIs('alumni.dashboard', 'student.dashboard');
-    $portalDiscoverActive = $isPortalUser && request()->routeIs('announcements.*', 'events.*', 'jobs.*', 'alumni.jobs.*', 'portal.search');
-    $portalMentorshipActive = $isPortalUser && request()->routeIs(
-        'alumni.mentorship.*', 'student.mentorship.*',
-        'alumni.mentorship-groups.*', 'student.mentorship-groups.*',
-        'conversations.*'
-    );
-    $portalNetworkActive = $isPortalUser && request()->routeIs('alumni.network.*');
-    $portalDonateActive = $isPortalUser && request()->routeIs('alumni.donations.*');
 @endphp
-<body class="ams-body{{ $isPortalUser ? ' ams-portal' : '' }}">
+<body class="{{ $isPortalUser ? 'admin-shell portal-shell ams-portal' : 'ams-body' }}">
     @if($isPortalUser)
-        @include('partials.portal.topbar', [
-            'portalDashboardActive' => $portalDashboardActive,
-            'portalDiscoverActive' => $portalDiscoverActive,
-            'portalMentorshipActive' => $portalMentorshipActive,
-            'portalNetworkActive' => $portalNetworkActive,
-            'portalDonateActive' => $portalDonateActive,
-        ])
+        @include('partials.portal.sidebar')
+
+        <div class="admin-main" id="portalMain">
+            @include('partials.portal.shell-topbar')
+
+            <main class="admin-content">
+                @include('partials.flash')
+                @yield('content')
+            </main>
+        </div>
     @else
     <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom ams-nav mb-4">
         <div class="container">
@@ -87,34 +80,34 @@
             </div>
         </div>
     </nav>
-    @endif
-    @if($isPortalUser)
-        <div class="ams-portal-accent-stripe" aria-hidden="true"></div>
-    @endif
 
-    <main class="container pb-4{{ $isPortalUser ? ' ams-portal-main' : '' }}">
+    <main class="container pb-4">
         @include('partials.flash')
         @yield('content')
     </main>
 
-    <footer class="border-top py-3 mt-4{{ $isPortalUser ? ' ams-portal-footer' : '' }}">
+    <footer class="border-top py-3 mt-4">
         <div class="container text-center small text-muted">
             &copy; {{ date('Y') }} {{ config('app.name') }}
             @auth
-                @unless($isPortalUser)
-                    <span class="mx-2" aria-hidden="true">·</span>
-                    @include('partials.logout-form', [
-                        'formClass' => 'd-inline',
-                        'buttonClass' => 'ams-footer-logout',
-                        'label' => 'Log Out',
-                    ])
-                @endunless
+                <span class="mx-2" aria-hidden="true">·</span>
+                @include('partials.logout-form', [
+                    'formClass' => 'd-inline',
+                    'buttonClass' => 'ams-footer-logout',
+                    'label' => 'Log Out',
+                ])
             @endauth
         </div>
     </footer>
+    @endif
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     @include('partials.lucide-scripts')
+    <script src="{{ asset('js/theme-toggle.js') }}"></script>
+    <script src="{{ asset('js/page-transitions.js') }}"></script>
+    @if($isPortalUser)
+        <script src="{{ asset('js/admin-ui.js') }}"></script>
+    @endif
     @stack('scripts')
 </body>
 </html>

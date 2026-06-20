@@ -20,6 +20,7 @@ class AlumniProfile extends Model
         'location',
         'company',
         'job_title',
+        'industry',
         'bio',
     ];
 

@@ -43,7 +43,7 @@ class MentorshipGroupController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('conversations.show', $group->conversation)
+        return redirect()->route('chat.show', $group->conversation)
             ->with('success', 'You are now mentoring this group. Group chat is ready.');
     }
 

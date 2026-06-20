@@ -69,6 +69,6 @@ class NetworkController extends Controller
 
         $conversation = $this->conversationService->findOrCreateAlumniPeerConversation($viewer, $user);
 
-        return redirect()->route('conversations.show', $conversation);
+        return redirect()->route('chat.show', $conversation);
     }
 }

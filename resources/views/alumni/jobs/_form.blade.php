@@ -10,6 +10,7 @@
             <option value="job" @selected(old('type', $item?->type) === 'job')>Job</option>
             <option value="internship" @selected(old('type', $item?->type) === 'internship')>Internship</option>
             <option value="volunteer" @selected(old('type', $item?->type) === 'volunteer')>Volunteer</option>
+            <option value="nss" @selected(old('type', $item?->type) === 'nss')>NSS</option>
         </select>
     </div>
     <div class="col-md-6">
@@ -23,6 +24,18 @@
     <div class="col-12">
         <label class="form-label">Description <span class="text-danger">*</span></label>
         <textarea name="description" class="form-control" rows="5" required>{{ old('description', $item?->description) }}</textarea>
+    </div>
+    <div class="col-12">
+        <label for="flyer" class="form-label">Opportunity photo / flyer</label>
+        <input type="file" name="flyer" id="flyer" class="form-control @error('flyer') is-invalid @enderror" accept="image/*">
+        <div class="form-text">Optional — shown on the jobs board and opportunity detail page. Max 4 MB.</div>
+        @error('flyer')<div class="invalid-feedback">{{ $message }}</div>@enderror
+        @if($item?->flyerUrl())
+            <div class="mt-3">
+                <label class="form-label d-block">Current flyer</label>
+                <img src="{{ $item->flyerUrl() }}" alt="" class="portal-opportunity-card__flyer-preview">
+            </div>
+        @endif
     </div>
     <div class="col-12">
         <label class="form-label">Requirements</label>
@@ -47,10 +60,21 @@
     <div class="col-md-6">
         <label class="form-label">Contact Phone</label>
         <input type="text" name="contact_phone" class="form-control" value="{{ old('contact_phone', $item?->contact_phone) }}">
+        <div class="form-text">Optional — shown on the job page for reference. Students apply via the application URL or email only.</div>
     </div>
     <div class="col-md-6">
         <label class="form-label">Deadline</label>
         <input type="date" name="deadline" class="form-control" value="{{ old('deadline', $item?->deadline?->format('Y-m-d')) }}">
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Target department</label>
+        <input type="text" name="target_department" class="form-control" value="{{ old('target_department', $item?->target_department) }}" placeholder="e.g. Information Technology">
+        <div class="form-text">Optional — helps students in this department see your post first.</div>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Target program</label>
+        <input type="text" name="target_program" class="form-control" value="{{ old('target_program', $item?->target_program) }}" placeholder="e.g. BSc Information Technology">
+        <div class="form-text">Optional — match students in a specific program.</div>
     </div>
     @if($item)
         <div class="col-md-6">

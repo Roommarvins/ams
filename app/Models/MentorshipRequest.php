@@ -12,8 +12,11 @@ class MentorshipRequest extends Model
     use HasFactory;
 
     protected $fillable = [
+        'student_id',
+        'alumni_id',
         'field_of_interest',
         'message',
+        'status',
         'admin_notes',
     ];
 

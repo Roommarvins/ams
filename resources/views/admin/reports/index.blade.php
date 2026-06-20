@@ -21,25 +21,34 @@
 </div>
 
 <div class="row g-3 mb-4 ">
-    <div class="col-sm-6 col-md-3">
-        <div class="ams-stat-mini">
-            <div class="stat-label">Total Users</div>
-            <div class="stat-value">{{ $stats['users_total'] }}</div>
+    <div class="col-sm-6 col-lg">
+        <div class="ams-stat-mini" style="border-color: rgba(106,103,206,0.35);">
+            <div class="stat-label">Verified Graduates</div>
+            <div class="stat-value">{{ number_format($stats['verified_graduates']) }}</div>
+            <div class="small text-muted mt-1">Official graduation roster</div>
         </div>
     </div>
-    <div class="col-sm-6 col-md-3">
+    <div class="col-sm-6 col-lg">
+        <div class="ams-stat-mini">
+            <div class="stat-label">Registered Users</div>
+            <div class="stat-value">{{ $stats['users_total'] }}</div>
+            <div class="small text-muted mt-1">Platform accounts</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg">
         <div class="ams-stat-mini">
             <div class="stat-label">Approved Alumni</div>
             <div class="stat-value">{{ $stats['alumni_count'] }}</div>
+            <div class="small text-muted mt-1">Signed up on platform</div>
         </div>
     </div>
-    <div class="col-sm-6 col-md-3">
+    <div class="col-sm-6 col-lg">
         <div class="ams-stat-mini">
             <div class="stat-label">Approved Students</div>
             <div class="stat-value">{{ $stats['student_count'] }}</div>
         </div>
     </div>
-    <div class="col-sm-6 col-md-3">
+    <div class="col-sm-6 col-lg">
         <div class="ams-stat-mini" style="border-color: rgba(245,158,11,0.3);">
             <div class="stat-label">Pending Approvals</div>
             <div class="stat-value text-warning">{{ $stats['pending_approvals'] }}</div>

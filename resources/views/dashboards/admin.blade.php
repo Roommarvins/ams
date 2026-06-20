@@ -27,15 +27,29 @@
 
 <div class="admin-kpi-strip row g-3 mb-4">
     @include('partials.admin-kpi', array_merge(
-        ['label' => 'Total Users', 'value' => $stats['users'], 'icon' => 'users'],
+        [
+            'label' => 'Registered Users',
+            'value' => $stats['users'],
+            'subtitle' => 'Platform accounts',
+            'icon' => 'users',
+            'href' => route('admin.users.index'),
+        ],
         $kpiMetrics['users'] ?? []
     ))
+    @include('partials.admin-kpi', [
+        'label' => 'Verified Graduates',
+        'value' => number_format($stats['verified_graduates']),
+        'subtitle' => 'Official graduation roster',
+        'icon' => 'graduation-cap',
+        'href' => route('admin.verified-graduates.index'),
+    ])
     @include('partials.admin-kpi', array_merge(
         [
             'label' => 'Pending Approvals',
             'value' => $stats['pending'],
             'highlight' => $stats['pending'] > 0,
             'icon' => 'clock',
+            'href' => route('admin.users.pending'),
         ],
         $kpiMetrics['pending'] ?? []
     ))
@@ -45,11 +59,12 @@
             'value' => 'GHS ' . number_format($stats['donations_total'], 2),
             'subtitle' => $stats['donations_count'] . ' recorded',
             'icon' => 'banknote',
+            'href' => route('admin.donations.index'),
         ],
         $kpiMetrics['donations'] ?? []
     ))
     @include('partials.admin-kpi', array_merge(
-        ['label' => 'Events', 'value' => $stats['events'], 'icon' => 'calendar'],
+        ['label' => 'Events', 'value' => $stats['events'], 'icon' => 'calendar', 'href' => route('admin.events.index')],
         $kpiMetrics['events'] ?? []
     ))
     @include('partials.admin-kpi', [
@@ -57,8 +72,8 @@
         'value' => $stats['mentorship_pending'],
         'highlight' => $stats['mentorship_pending'] > 0,
         'icon' => 'handshake',
+        'href' => route('admin.mentorship.index'),
     ])
-    @include('partials.admin-kpi', ['label' => 'Verified Graduates', 'value' => $stats['verified_graduates'], 'icon' => 'graduation-cap'])
 </div>
 
 <div class="mb-4">

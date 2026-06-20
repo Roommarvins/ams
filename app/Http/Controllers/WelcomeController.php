@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AlumniProfile;
 use App\Models\Event;
 use App\Models\User;
+use App\Models\VerifiedGraduate;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
@@ -103,13 +104,16 @@ class WelcomeController extends Controller
             ->take(3)
             ->get();
 
-        $graduateCount = User::approvedAlumni()->count();
+        $verifiedGraduates = VerifiedGraduate::count();
+        $graduateCount = $verifiedGraduates > 0
+            ? $verifiedGraduates
+            : User::approvedAlumni()->count();
         $eventCount = Event::where('event_date', '>=', now())->count();
 
         return view('welcome', [
             'spotlightAlumni' => $spotlightAlumni,
             'successStories' => $successStories,
-            'graduateCount' => max($graduateCount, 1871),
+            'graduateCount' => $graduateCount,
             'eventCount' => $eventCount,
             'galleryImages' => $this->galleryImages(),
             'gradStripImages' => $this->gradStripImages(),
@@ -122,11 +126,11 @@ class WelcomeController extends Controller
     private function galleryImages(): array
     {
         $images = [
-            ['path' => 'images/htu/campus-hero.jpg', 'alt' => 'HTU main campus', 'caption' => 'Main Campus'],
-            ['path' => 'images/htu-campus-1.png', 'alt' => 'HTU campus grounds', 'caption' => 'Campus life'],
-            ['path' => 'images/htu-campus-2.png', 'alt' => 'HTU academic facilities', 'caption' => 'Modern facilities'],
-            ['path' => 'images/htu-alumni-woman.png', 'alt' => 'HTU graduate celebrating', 'caption' => 'Graduation day'],
-            ['path' => 'images/htu-alumni-man.png', 'alt' => 'HTU alumnus in cap and gown', 'caption' => 'Proud graduate'],
+            ['path' => 'images/gallery/community-group.jpg', 'alt' => 'HTU community group photo', 'caption' => 'Our community'],
+            ['path' => 'images/gallery/community-meeting.jpg', 'alt' => 'HTU community meeting', 'caption' => 'Together at HTU'],
+            ['path' => 'images/gallery/alumni-chapter-launch.jpg', 'alt' => 'HTU Alumni Ho City Chapter launch', 'caption' => 'Ho City Chapter'],
+            ['path' => 'images/gallery/alumni-chapter-speaker.jpg', 'alt' => 'Speaker at HTU Alumni chapter launch', 'caption' => 'Alumni voices'],
+            ['path' => 'images/gallery/campus-seminar.jpg', 'alt' => 'Seminar at HTU campus', 'caption' => 'Campus events'],
         ];
 
         return array_values(array_filter(
@@ -141,11 +145,11 @@ class WelcomeController extends Controller
     private function gradStripImages(): array
     {
         $paths = [
-            'images/htu/campus-hero.jpg',
-            'images/htu-alumni-man.png',
-            'images/htu-alumni-woman.png',
-            'images/htu-campus-1.png',
-            'images/htu-campus-2.png',
+            'images/gallery/community-group.jpg',
+            'images/gallery/alumni-chapter-launch.jpg',
+            'images/gallery/community-meeting.jpg',
+            'images/gallery/campus-seminar.jpg',
+            'images/gallery/alumni-portrait.jpg',
         ];
 
         return array_values(array_filter(

@@ -7,17 +7,74 @@ use App\Http\Requests\Admin\StoreEventRequest;
 use App\Http\Requests\Admin\UpdateEventRequest;
 use App\Models\AuditLog;
 use App\Models\Event;
+use App\Models\EventRegistration;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class EventController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorize('viewAny', Event::class);
 
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:120'],
+            'timing' => ['nullable', 'in:upcoming,past'],
+            'ticket' => ['nullable', 'in:paid,free'],
+        ]);
+
+        $query = Event::with('creator')->withCount([
+            'registrations as rsvp_count' => function ($q) {
+                $q->where('status', 'registered')
+                    ->where(function ($q) {
+                        $q->whereNull('payment_status')
+                            ->orWhere('payment_status', 'completed');
+                    });
+            },
+        ]);
+
+        if (! empty($filters['search'])) {
+            $search = $filters['search'];
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('venue', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        if (($filters['timing'] ?? '') === 'upcoming') {
+            $query->where('event_date', '>=', now());
+        } elseif (($filters['timing'] ?? '') === 'past') {
+            $query->where('event_date', '<', now());
+        }
+
+        if (($filters['ticket'] ?? '') === 'paid') {
+            $query->where('is_paid', true)
+                ->whereNotNull('ticket_price')
+                ->where('ticket_price', '>', 0);
+        } elseif (($filters['ticket'] ?? '') === 'free') {
+            $query->where(function ($q) {
+                $q->where('is_paid', false)
+                    ->orWhereNull('ticket_price')
+                    ->orWhere('ticket_price', '<=', 0);
+            });
+        }
+
+        $activeRegistrationQuery = EventRegistration::query()
+            ->where('status', 'registered')
+            ->where(function ($q) {
+                $q->whereNull('payment_status')
+                    ->orWhere('payment_status', 'completed');
+            });
+
         return view('admin.events.index', [
-            'events' => Event::with('creator')->orderBy('event_date')->paginate(15),
+            'events' => $query->orderBy('event_date')->paginate(15)->withQueryString(),
+            'filters' => $filters,
+            'totalEvents' => Event::count(),
+            'upcomingCount' => Event::where('event_date', '>=', now())->count(),
+            'totalRsvps' => (clone $activeRegistrationQuery)->count(),
         ]);
     }
 
@@ -32,9 +89,22 @@ class EventController extends Controller
     {
         $this->authorize('create', Event::class);
 
+        $data = $request->validated();
+        unset($data['flyer']);
+
+        if ($request->hasFile('flyer')) {
+            $data['flyer_path'] = $request->file('flyer')->store('events/flyers', 'public');
+        }
+
+        $data['is_paid'] = $request->boolean('is_paid');
+
+        if (! $data['is_paid']) {
+            $data['ticket_price'] = null;
+        }
+
         $event = new Event;
         $event->forceFill([
-            ...$request->validated(),
+            ...$data,
             'created_by' => auth()->id(),
         ])->save();
 
@@ -64,7 +134,24 @@ class EventController extends Controller
     {
         $this->authorize('update', $event);
 
-        $event->update($request->validated());
+        $data = $request->validated();
+        unset($data['flyer']);
+
+        if ($request->hasFile('flyer')) {
+            if ($event->flyer_path) {
+                Storage::disk('public')->delete($event->flyer_path);
+            }
+
+            $data['flyer_path'] = $request->file('flyer')->store('events/flyers', 'public');
+        }
+
+        $data['is_paid'] = $request->boolean('is_paid');
+
+        if (! $data['is_paid']) {
+            $data['ticket_price'] = null;
+        }
+
+        $event->update($data);
 
         AuditLog::record('event.updated', $event);
 
@@ -77,6 +164,10 @@ class EventController extends Controller
         $this->authorize('delete', $event);
 
         AuditLog::record('event.deleted', $event);
+
+        if ($event->flyer_path) {
+            Storage::disk('public')->delete($event->flyer_path);
+        }
 
         $event->delete();
 

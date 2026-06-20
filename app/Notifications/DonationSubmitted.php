@@ -33,9 +33,15 @@ class DonationSubmitted extends Notification implements ShouldQueue
             ->line('Amount: GHS '.number_format((float) $donation->amount, 2))
             ->line('Purpose: '.$donation->purpose);
 
-        if ($donation->payment_method === 'paystack') {
-            $message->line('Payment method: Paystack (online)')
-                ->line('Paystack reference: '.$donation->paystack_reference)
+        if ($donation->isOnline()) {
+            $message->line('Payment channel: '.$donation->collectionChannelLabel())
+                ->line('Payment method: '.$donation->paymentMethodLabel());
+
+            if ($donation->paymentGatewayLabel()) {
+                $message->line('Gateway: '.$donation->paymentGatewayLabel());
+            }
+
+            $message->line('Paystack reference: '.($donation->paystack_reference ?? 'N/A'))
                 ->line('Gateway transaction ID: '.($donation->gateway_reference ?? 'N/A'));
         } else {
             $message->line('An administrator will follow up if a formal receipt is required.');

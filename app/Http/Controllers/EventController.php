@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Notifications\EventRsvpConfirmed;
+use App\Services\EventPaymentService;
+use App\Services\PaystackService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -54,9 +57,14 @@ class EventController extends Controller
         $event->load('creator');
 
         $user = auth()->user();
-        $registration = EventRegistration::where('event_id', $event->id)
+        $registration = EventRegistration::query()
+            ->where('event_id', $event->id)
             ->where('user_id', $user->id)
             ->where('status', 'registered')
+            ->where(function ($query) {
+                $query->whereNull('payment_status')
+                    ->orWhere('payment_status', 'completed');
+            })
             ->first();
 
         return view('events.show', compact('event', 'registration'));
@@ -69,12 +77,7 @@ class EventController extends Controller
         $user = auth()->user();
         $event->load('creator');
 
-        $registration = EventRegistration::where('event_id', $event->id)
-            ->where('user_id', $user->id)
-            ->where('status', 'registered')
-            ->first();
-
-        if ($registration) {
+        if ($event->userIsRegistered($user)) {
             return redirect()
                 ->route('events.show', $event)
                 ->with('success', 'You are registered for this event.');
@@ -99,6 +102,153 @@ class EventController extends Controller
     {
         $this->authorize('rsvp', $event);
 
+        if ($event->isPaid()) {
+            return redirect()
+                ->route('events.rsvp.confirm', $event)
+                ->with('error', 'This event requires ticket payment. Please proceed to checkout.');
+        }
+
+        return $this->completeFreeRegistration($event);
+    }
+
+    public function initializePaystack(Event $event, PaystackService $paystack): RedirectResponse
+    {
+        $this->authorize('rsvp', $event);
+
+        if (! $event->isPaid()) {
+            return redirect()->route('events.rsvp.confirm', $event);
+        }
+
+        $user = auth()->user();
+
+        if ($event->userIsRegistered($user)) {
+            return redirect()
+                ->route('events.show', $event)
+                ->with('success', 'You are registered for this event.');
+        }
+
+        if ($event->isFull()) {
+            return redirect()
+                ->route('events.show', $event)
+                ->with('error', 'This event is at full capacity.');
+        }
+
+        $reference = $paystack->generateReference();
+
+        $registration = EventRegistration::updateOrCreate(
+            [
+                'event_id' => $event->id,
+                'user_id' => $user->id,
+            ],
+            [
+                'status' => 'registered',
+                'payment_status' => 'pending',
+                'payment_reference' => $reference,
+            ]
+        );
+
+        try {
+            $transaction = $paystack->initializeTransaction(
+                $user->email,
+                (float) $event->ticket_price,
+                $reference,
+                [
+                    'event_registration_id' => $registration->id,
+                    'event_id' => $event->id,
+                ],
+                route('events.paystack.callback', $event),
+            );
+        } catch (\Throwable $exception) {
+            $registration->forceFill([
+                'payment_status' => 'failed',
+                'status' => 'cancelled',
+            ])->save();
+
+            return redirect()
+                ->route('events.rsvp.confirm', $event)
+                ->withErrors(['paystack' => $exception->getMessage()]);
+        }
+
+        $authorizationUrl = $transaction['authorization_url'] ?? null;
+
+        if (! $authorizationUrl) {
+            $registration->forceFill([
+                'payment_status' => 'failed',
+                'status' => 'cancelled',
+            ])->save();
+
+            return redirect()
+                ->route('events.rsvp.confirm', $event)
+                ->withErrors(['paystack' => 'Paystack did not return a checkout URL. Please try again.']);
+        }
+
+        return redirect()->away($authorizationUrl);
+    }
+
+    public function paystackCallback(
+        Event $event,
+        Request $request,
+        PaystackService $paystack,
+        EventPaymentService $eventPayment,
+    ): RedirectResponse {
+        $reference = $request->query('reference');
+
+        if (! $reference) {
+            return redirect()
+                ->route('events.show', $event)
+                ->withErrors(['paystack' => 'Payment reference was not provided by Paystack.']);
+        }
+
+        $registration = EventRegistration::query()
+            ->where('event_id', $event->id)
+            ->where('user_id', auth()->id())
+            ->where('payment_reference', $reference)
+            ->first();
+
+        if (! $registration) {
+            return redirect()
+                ->route('events.show', $event)
+                ->withErrors(['paystack' => 'We could not find a matching registration for this payment.']);
+        }
+
+        if ($registration->payment_status === 'completed') {
+            return redirect()
+                ->route('events.show', $event)
+                ->with('success', 'Payment already confirmed. You are registered for this event.');
+        }
+
+        try {
+            $verification = $paystack->verifyTransaction($reference);
+        } catch (\Throwable $exception) {
+            return redirect()
+                ->route('events.show', $event)
+                ->withErrors(['paystack' => $exception->getMessage()]);
+        }
+
+        if (($verification['status'] ?? '') !== 'success') {
+            $eventPayment->failPaystackRegistration($registration);
+
+            return redirect()
+                ->route('events.show', $event)
+                ->withErrors(['paystack' => 'Payment was not successful. Please try again.']);
+        }
+
+        try {
+            $registration->load('event');
+            $eventPayment->completePaystackRegistration($registration, $verification);
+        } catch (\Throwable $exception) {
+            return redirect()
+                ->route('events.show', $event)
+                ->withErrors(['paystack' => $exception->getMessage()]);
+        }
+
+        return redirect()
+            ->route('events.show', $event)
+            ->with('success', 'Payment successful! You are registered for this event.');
+    }
+
+    private function completeFreeRegistration(Event $event): RedirectResponse
+    {
         $user = auth()->user();
 
         $registered = DB::transaction(function () use ($event, $user) {
@@ -114,7 +264,11 @@ class EventController extends Controller
 
             EventRegistration::updateOrCreate(
                 ['event_id' => $lockedEvent->id, 'user_id' => $user->id],
-                ['status' => 'registered']
+                [
+                    'status' => 'registered',
+                    'payment_status' => null,
+                    'payment_reference' => null,
+                ]
             );
 
             return true;

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class Announcement extends Model
 {
@@ -14,6 +15,7 @@ class Announcement extends Model
     protected $fillable = [
         'title',
         'body',
+        'cover_image_path',
         'published_at',
     ];
 
@@ -57,5 +59,14 @@ class Announcement extends Model
     public function isPublished(): bool
     {
         return $this->published_at !== null && $this->published_at->lte(now());
+    }
+
+    public function coverImageUrl(): ?string
+    {
+        if (! $this->cover_image_path) {
+            return null;
+        }
+
+        return Storage::disk('public')->url($this->cover_image_path);
     }
 }

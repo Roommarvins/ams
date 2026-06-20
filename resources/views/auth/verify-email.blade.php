@@ -10,12 +10,10 @@
         <div class="auth-status">{{ __('A new verification link has been sent to the email address you provided during registration.') }}</div>
     @endif
 
-    <div class="d-flex flex-column flex-sm-row gap-2 justify-content-between mt-3">
+    <div class="d-flex flex-column flex-sm-row gap-2 justify-content-sm-end mt-3">
         <form method="POST" action="{{ route('verification.send') }}">
             @csrf
             <button type="submit" class="auth-submit" style="width: auto; padding-left: 1.5rem; padding-right: 1.5rem;">{{ __('Resend Verification Email') }}</button>
         </form>
-
-        @include('partials.logout-form')
     </div>
 </x-auth-neomorph-layout>

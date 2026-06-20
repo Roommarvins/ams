@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Donation;
+use App\Models\EventRegistration;
 use App\Services\DonationPaymentService;
+use App\Services\EventPaymentService;
 use App\Services\PaystackService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -15,6 +17,7 @@ class PaystackWebhookController extends Controller
         Request $request,
         PaystackService $paystack,
         DonationPaymentService $donationPayment,
+        EventPaymentService $eventPayment,
     ): Response {
         $payload = $request->getContent();
         $signature = $request->header('x-paystack-signature');
@@ -37,7 +40,7 @@ class PaystackWebhookController extends Controller
         }
 
         try {
-            $this->processSuccessfulPayment($reference, $paystack, $donationPayment);
+            $this->processSuccessfulPayment($reference, $paystack, $donationPayment, $eventPayment);
         } catch (\Throwable $exception) {
             Log::error('Paystack webhook processing failed', [
                 'reference' => $reference,
@@ -54,10 +57,35 @@ class PaystackWebhookController extends Controller
         string $paystackReference,
         PaystackService $paystack,
         DonationPaymentService $donationPayment,
+        EventPaymentService $eventPayment,
     ): void {
+        $registration = EventRegistration::query()
+            ->with('event')
+            ->where('payment_reference', $paystackReference)
+            ->where('payment_status', 'pending')
+            ->first();
+
+        if ($registration) {
+            if ($registration->payment_status === 'completed') {
+                return;
+            }
+
+            $verification = $paystack->verifyTransaction($paystackReference);
+
+            if (($verification['status'] ?? '') !== 'success') {
+                $eventPayment->failPaystackRegistration($registration);
+
+                return;
+            }
+
+            $eventPayment->completePaystackRegistration($registration, $verification);
+
+            return;
+        }
+
         $donation = Donation::query()
             ->where('paystack_reference', $paystackReference)
-            ->where('payment_method', 'paystack')
+            ->where('collection_channel', 'online')
             ->first();
 
         if (! $donation) {

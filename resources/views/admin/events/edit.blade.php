@@ -12,7 +12,7 @@
 
 <div class="card admin-card">
     <div class="card-body p-4">
-        <form method="POST" action="{{ route('admin.events.update', $event) }}">
+        <form method="POST" action="{{ route('admin.events.update', $event) }}" enctype="multipart/form-data">
             @csrf
             @method('PUT')
             @include('admin.events._form', ['event' => $event])

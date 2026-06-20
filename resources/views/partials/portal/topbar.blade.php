@@ -154,16 +154,10 @@
                         </a>
                     </li>
                     <li>
-                        <a class="dropdown-item d-flex align-items-center{{ request()->routeIs($isAlumni ? 'alumni.mentorship-groups.*' : 'student.mentorship-groups.*') ? ' active' : '' }}" href="{{ route($isAlumni ? 'alumni.mentorship-groups.index' : 'student.mentorship-groups.index') }}">
-                            @include('partials.lucide-icon', ['name' => 'users-round', 'size' => 16])
-                            Groups
-                        </a>
-                    </li>
-                    <li>
-                        <a class="dropdown-item d-flex align-items-center justify-content-between{{ request()->routeIs('conversations.*') ? ' active' : '' }}" href="{{ route('conversations.index') }}">
+                        <a class="dropdown-item d-flex align-items-center justify-content-between{{ request()->routeIs('chat.*') ? ' active' : '' }}" href="{{ route('chat.index') }}">
                             <span class="d-inline-flex align-items-center">
                                 @include('partials.lucide-icon', ['name' => 'message-circle', 'size' => 16])
-                                Messages
+                                Chat
                             </span>
                             @if(($unreadMessageCount ?? 0) > 0)
                                 <span class="badge portal-badge-unread rounded-pill">{{ $unreadMessageCount }}</span>

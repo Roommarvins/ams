@@ -13,9 +13,11 @@
         @csrf
     </form>
 
-    <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-6">
+    <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-6" enctype="multipart/form-data">
         @csrf
         @method('patch')
+
+        @include('partials.portal.avatar-upload-field', ['user' => $user])
 
         <div>
             <x-input-label for="name" :value="__('Name')" />

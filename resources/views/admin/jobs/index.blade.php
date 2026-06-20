@@ -5,8 +5,13 @@
 @section('content')
 @include('partials.admin.page-header', [
     'title' => 'Job Posts',
-    'subtitle' => 'Review and moderate alumni-submitted job listings.',
+    'subtitle' => 'Post, review, and moderate job listings for the community.',
 ])
+<div class="d-flex justify-content-end mb-3">
+    <a href="{{ route('admin.jobs.create') }}" class="btn btn-primary btn-sm">
+        Post Job
+    </a>
+</div>
 
 <div class="admin-card glass-table-wrap">
     <div class="table-responsive">

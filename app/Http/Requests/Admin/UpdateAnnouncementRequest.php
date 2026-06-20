@@ -16,6 +16,7 @@ class UpdateAnnouncementRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:255'],
             'body' => ['required', 'string', 'max:10000'],
+            'cover_image' => ['nullable', 'image', 'max:4096'],
             'publish' => ['nullable', 'boolean'],
         ];
     }

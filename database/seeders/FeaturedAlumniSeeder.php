@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\AlumniProfile;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 
 class FeaturedAlumniSeeder extends Seeder
 {
@@ -49,7 +48,7 @@ class FeaturedAlumniSeeder extends Seeder
                 ['email' => $entry['email']],
                 [
                     'name' => $entry['name'],
-                    'password' => Hash::make('password'),
+                    'password' => 'password',
                 ]
             );
 

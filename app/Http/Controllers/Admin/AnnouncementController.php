@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\UpdateAnnouncementRequest;
 use App\Models\Announcement;
 use App\Models\AuditLog;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class AnnouncementController extends Controller
@@ -32,13 +33,19 @@ class AnnouncementController extends Controller
     {
         $this->authorize('create', Announcement::class);
 
-        $announcement = new Announcement;
-        $announcement->forceFill([
+        $data = [
             'title' => $request->title,
             'body' => $request->body,
             'created_by' => auth()->id(),
             'published_at' => $request->boolean('publish') ? now() : null,
-        ])->save();
+        ];
+
+        if ($request->hasFile('cover_image')) {
+            $data['cover_image_path'] = $request->file('cover_image')->store('announcements/covers', 'public');
+        }
+
+        $announcement = new Announcement;
+        $announcement->forceFill($data)->save();
 
         AuditLog::record('announcement.created', $announcement);
 
@@ -57,13 +64,23 @@ class AnnouncementController extends Controller
     {
         $this->authorize('update', $announcement);
 
-        $announcement->update([
+        $data = [
             'title' => $request->title,
             'body' => $request->body,
             'published_at' => $request->boolean('publish')
                 ? ($announcement->published_at ?? now())
                 : null,
-        ]);
+        ];
+
+        if ($request->hasFile('cover_image')) {
+            if ($announcement->cover_image_path) {
+                Storage::disk('public')->delete($announcement->cover_image_path);
+            }
+
+            $data['cover_image_path'] = $request->file('cover_image')->store('announcements/covers', 'public');
+        }
+
+        $announcement->update($data);
 
         AuditLog::record('announcement.updated', $announcement);
 
@@ -76,6 +93,10 @@ class AnnouncementController extends Controller
         $this->authorize('delete', $announcement);
 
         AuditLog::record('announcement.deleted', $announcement);
+
+        if ($announcement->cover_image_path) {
+            Storage::disk('public')->delete($announcement->cover_image_path);
+        }
 
         $announcement->delete();
 

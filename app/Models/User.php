@@ -19,6 +19,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $fillable = [
         'name',
         'email',
+        'avatar_path',
         'password',
         'htu_index_number',
     ];
@@ -195,12 +196,16 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function avatarUrl(): ?string
     {
-        if ($this->isAlumni() && $this->relationLoaded('alumniProfile') === false) {
-            $this->loadMissing('alumniProfile');
-        }
+        $this->loadMissing(['alumniProfile', 'studentProfile']);
 
-        if ($this->alumniProfile?->avatar_path) {
-            return Storage::disk('public')->url($this->alumniProfile->avatar_path);
+        $path = match (true) {
+            $this->isAlumni() => $this->alumniProfile?->avatar_path,
+            $this->isStudent() => $this->studentProfile?->avatar_path,
+            default => $this->avatar_path,
+        };
+
+        if ($path) {
+            return Storage::disk('public')->url($path);
         }
 
         $demoMap = [
@@ -213,5 +218,113 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         return null;
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, int>
+     */
+    public function knownConnectionUserIds(): \Illuminate\Support\Collection
+    {
+        $ids = collect();
+
+        $mentorshipPartnerIds = MentorshipRequest::query()
+            ->where('status', 'accepted')
+            ->where(function ($query) {
+                $query->where('student_id', $this->id)
+                    ->orWhere('alumni_id', $this->id);
+            })
+            ->get(['student_id', 'alumni_id'])
+            ->flatMap(fn (MentorshipRequest $request) => [$request->student_id, $request->alumni_id])
+            ->filter(fn ($id) => $id !== $this->id);
+
+        $ids = $ids->merge($mentorshipPartnerIds);
+
+        $groupIds = MentorshipGroupMember::query()
+            ->where('user_id', $this->id)
+            ->pluck('mentorship_group_id');
+
+        if ($groupIds->isNotEmpty()) {
+            $ids = $ids->merge(
+                MentorshipGroupMember::query()
+                    ->whereIn('mentorship_group_id', $groupIds)
+                    ->where('user_id', '!=', $this->id)
+                    ->pluck('user_id')
+            );
+
+            $ids = $ids->merge(
+                MentorshipGroup::query()
+                    ->whereIn('id', $groupIds)
+                    ->whereNotNull('alumni_id')
+                    ->where('alumni_id', '!=', $this->id)
+                    ->pluck('alumni_id')
+            );
+        }
+
+        $mentorGroupIds = MentorshipGroup::query()
+            ->where('alumni_id', $this->id)
+            ->pluck('id');
+
+        if ($mentorGroupIds->isNotEmpty()) {
+            $ids = $ids->merge(
+                MentorshipGroupMember::query()
+                    ->whereIn('mentorship_group_id', $mentorGroupIds)
+                    ->where('user_id', '!=', $this->id)
+                    ->pluck('user_id')
+            );
+        }
+
+        $conversationIds = ConversationParticipant::query()
+            ->where('user_id', $this->id)
+            ->pluck('conversation_id');
+
+        if ($conversationIds->isNotEmpty()) {
+            $ids = $ids->merge(
+                ConversationParticipant::query()
+                    ->whereIn('conversation_id', $conversationIds)
+                    ->where('user_id', '!=', $this->id)
+                    ->pluck('user_id')
+            );
+        }
+
+        $department = match (true) {
+            $this->isAlumni() => $this->alumniProfile?->department,
+            $this->isStudent() => $this->studentProfile?->department,
+            default => null,
+        };
+
+        if ($department) {
+            $ids = $ids->merge(
+                User::approvedAlumni()
+                    ->where('id', '!=', $this->id)
+                    ->whereHas('alumniProfile', fn ($query) => $query->where('department', $department))
+                    ->pluck('id')
+            );
+        }
+
+        return $ids->unique()->values();
+    }
+
+    /**
+     * @param  list<string>  $firstNames
+     */
+    public static function formatKnownLikerSummary(array $firstNames): ?string
+    {
+        $names = array_values(array_filter($firstNames));
+
+        if ($names === []) {
+            return null;
+        }
+
+        if (count($names) === 1) {
+            return $names[0].' liked this';
+        }
+
+        if (count($names) === 2) {
+            return $names[0].' and '.$names[1].' liked this';
+        }
+
+        $others = count($names) - 2;
+
+        return $names[0].', '.$names[1].', and '.$others.' '.str('other')->plural($others).' liked this';
     }
 }

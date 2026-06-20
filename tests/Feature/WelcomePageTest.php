@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AlumniProfile;
 use App\Models\User;
+use App\Models\VerifiedGraduate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -19,11 +20,52 @@ class WelcomePageTest extends TestCase
             'status' => 'approved',
         ]);
 
+        VerifiedGraduate::create([
+            'student_id' => '0325060099',
+            'full_name' => 'DOE, JANE',
+            'programme' => 'BSc IT',
+            'qualification_level' => 'BTech',
+            'graduation_year' => 2025,
+            'graduating_class' => '2025',
+        ]);
+
         $this->get(route('welcome'))
             ->assertOk()
             ->assertSee('Connect. Grow. Give back.')
             ->assertSee('Life at HTU')
-            ->assertSee('Meet our alumni');
+            ->assertSee('Meet our alumni')
+            ->assertSee('Verified graduates')
+            ->assertSee('data-count-to="1"', false)
+            ->assertSee('landing-countup.js', false);
+    }
+
+    public function test_welcome_page_graduate_count_uses_verified_graduates_table(): void
+    {
+        User::factory()->alumni()->count(3)->create(['status' => 'approved']);
+
+        foreach (range(1, 5) as $index) {
+            VerifiedGraduate::create([
+                'student_id' => sprintf('0325060%03d', $index),
+                'full_name' => "GRADUATE {$index}",
+                'programme' => 'BSc IT',
+                'qualification_level' => 'BTech',
+                'graduation_year' => 2025,
+                'graduating_class' => '2025',
+            ]);
+        }
+
+        $this->get(route('welcome'))
+            ->assertOk()
+            ->assertSee('data-count-to="5"', false);
+    }
+
+    public function test_welcome_page_graduate_count_falls_back_to_approved_alumni_when_roster_empty(): void
+    {
+        User::factory()->alumni()->count(3)->create(['status' => 'approved']);
+
+        $this->get(route('welcome'))
+            ->assertOk()
+            ->assertSee('data-count-to="3"', false);
     }
 
     public function test_welcome_page_spotlight_falls_back_without_seeded_users(): void

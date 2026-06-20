@@ -81,6 +81,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
         Route::get('/events/{event}/rsvp/confirm', [EventController::class, 'confirmRsvp'])->name('events.rsvp.confirm');
         Route::post('/events/{event}/rsvp', [EventController::class, 'rsvp'])->name('events.rsvp');
+        Route::post('/events/{event}/paystack/initialize', [EventController::class, 'initializePaystack'])
+            ->middleware('throttle:10,1')
+            ->name('events.paystack.initialize');
+        Route::get('/events/{event}/paystack/callback', [EventController::class, 'paystackCallback'])->name('events.paystack.callback');
 
         Route::get('/jobs', [JobPostController::class, 'index'])->name('jobs.index');
         Route::get('/jobs/{jobPost}', [JobPostController::class, 'show'])->name('jobs.show');
@@ -89,13 +93,45 @@ Route::middleware('auth')->group(function () {
             ->middleware('throttle:30,1')
             ->name('portal.search');
 
-        Route::get('/conversations', [ConversationController::class, 'index'])->name('conversations.index');
-        Route::get('/conversations/{conversation}', [ConversationController::class, 'show'])->name('conversations.show');
+        Route::get('/chat', [ConversationController::class, 'index'])->name('chat.index');
+        Route::get('/chat/{conversation}', [ConversationController::class, 'show'])->name('chat.show');
+        Route::post('/chat/{conversation}/messages', [MessageController::class, 'store'])
+            ->middleware('throttle:30,1')
+            ->name('chat.messages.store');
+        Route::get('/chat/{conversation}/messages', [MessageController::class, 'index'])
+            ->name('chat.messages.index');
+        Route::patch('/chat/{conversation}/messages/{message}', [MessageController::class, 'update'])
+            ->middleware('throttle:30,1')
+            ->name('chat.messages.update');
+        Route::delete('/chat/{conversation}/messages/{message}', [MessageController::class, 'destroy'])
+            ->middleware('throttle:30,1')
+            ->name('chat.messages.destroy');
+        Route::post('/chat/{conversation}/messages/{message}/vote', [MessageController::class, 'vote'])
+            ->middleware('throttle:30,1')
+            ->name('chat.messages.vote');
+        Route::post('/chat/{conversation}/messages/{message}/reactions', [MessageController::class, 'toggleReaction'])
+            ->middleware('throttle:60,1')
+            ->name('chat.messages.reactions');
+
+        Route::get('/conversations', [ConversationController::class, 'redirectIndex'])->name('conversations.index');
+        Route::get('/conversations/{conversation}', [ConversationController::class, 'redirectShow'])->name('conversations.show');
         Route::post('/conversations/{conversation}/messages', [MessageController::class, 'store'])
             ->middleware('throttle:30,1')
             ->name('conversations.messages.store');
         Route::get('/conversations/{conversation}/messages', [MessageController::class, 'index'])
             ->name('conversations.messages.index');
+        Route::patch('/conversations/{conversation}/messages/{message}', [MessageController::class, 'update'])
+            ->middleware('throttle:30,1')
+            ->name('conversations.messages.update');
+        Route::delete('/conversations/{conversation}/messages/{message}', [MessageController::class, 'destroy'])
+            ->middleware('throttle:30,1')
+            ->name('conversations.messages.destroy');
+        Route::post('/conversations/{conversation}/messages/{message}/vote', [MessageController::class, 'vote'])
+            ->middleware('throttle:30,1')
+            ->name('conversations.messages.vote');
+        Route::post('/conversations/{conversation}/messages/{message}/reactions', [MessageController::class, 'toggleReaction'])
+            ->middleware('throttle:60,1')
+            ->name('conversations.messages.reactions');
 
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
         Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
@@ -111,7 +147,12 @@ Route::middleware('auth')->group(function () {
                 ->name('search');
 
             Route::get('/users/pending', [AdminUserController::class, 'pending'])->name('users.pending');
+            Route::get('/users/create', [AdminUserController::class, 'create'])->name('users.create');
+            Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
             Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+            Route::get('/users/{user}/edit', [AdminUserController::class, 'edit'])->name('users.edit');
+            Route::put('/users/{user}', [AdminUserController::class, 'update'])->name('users.update');
+            Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
             Route::patch('/users/{user}/approve', [AdminUserController::class, 'approve'])->name('users.approve');
             Route::patch('/users/{user}/reject', [AdminUserController::class, 'reject'])->name('users.reject');
 
@@ -132,14 +173,16 @@ Route::middleware('auth')->group(function () {
             Route::resource('events', AdminEventController::class);
 
             Route::resource('jobs', AdminJobPostController::class)
-                ->except(['create', 'store', 'show'])
+                ->except(['show'])
                 ->parameters(['jobs' => 'jobPost']);
 
             Route::get('/mentorship', [AdminMentorshipRequestController::class, 'index'])->name('mentorship.index');
-            Route::patch('/mentorship/{mentorshipRequest}', [AdminMentorshipRequestController::class, 'update'])->name('mentorship.update');
+            Route::delete('/mentorship/{mentorshipRequest}', [AdminMentorshipRequestController::class, 'destroy'])->name('mentorship.destroy');
 
             Route::get('/donations/export', [AdminDonationController::class, 'export'])->name('donations.export');
             Route::get('/donations/{donation}/receipt', [AdminDonationController::class, 'receipt'])->name('donations.receipt');
+            Route::patch('/donations/{donation}/void', [AdminDonationController::class, 'void'])->name('donations.void');
+            Route::patch('/donations/{donation}/confirm', [AdminDonationController::class, 'confirm'])->name('donations.confirm');
             Route::resource('donations', AdminDonationController::class)->except(['show']);
 
             Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index');
@@ -150,6 +193,8 @@ Route::middleware('auth')->group(function () {
 
             Route::get('/verified-graduates', [VerifiedGraduateController::class, 'index'])->name('verified-graduates.index');
             Route::post('/verified-graduates/import', [VerifiedGraduateController::class, 'import'])->name('verified-graduates.import');
+            Route::post('/verified-graduates/import/htu-website', [VerifiedGraduateController::class, 'importFromHtuWebsite'])->name('verified-graduates.import.htu-website');
+            Route::post('/verified-graduates/import/bundled-csv', [VerifiedGraduateController::class, 'importBundledCsv'])->name('verified-graduates.import.bundled-csv');
         });
 
         Route::middleware('alumni')->prefix('alumni')->name('alumni.')->group(function () {
@@ -164,7 +209,8 @@ Route::middleware('auth')->group(function () {
             Route::patch('/mentorship/{mentorshipRequest}/accept', [AlumniMentorshipRequestController::class, 'accept'])->name('mentorship.accept');
             Route::patch('/mentorship/{mentorshipRequest}/decline', [AlumniMentorshipRequestController::class, 'decline'])->name('mentorship.decline');
 
-            Route::get('/mentorship-groups', [AlumniMentorshipGroupController::class, 'index'])->name('mentorship-groups.index');
+            Route::get('/mentorship-groups', fn () => redirect()->route('chat.index', ['filter' => 'mentorship_group']))
+                ->name('mentorship-groups.index');
             Route::patch('/mentorship-groups/{mentorshipGroup}/accept', [AlumniMentorshipGroupController::class, 'accept'])->name('mentorship-groups.accept');
             Route::patch('/mentorship-groups/{mentorshipGroup}/decline', [AlumniMentorshipGroupController::class, 'decline'])->name('mentorship-groups.decline');
 
@@ -175,7 +221,10 @@ Route::middleware('auth')->group(function () {
             Route::get('/network', [NetworkController::class, 'index'])->name('network.index');
             Route::post('/network/{user}/message', [NetworkController::class, 'message'])->name('network.message');
 
+            Route::get('/donations', [AlumniDonationController::class, 'index'])->name('donations.index');
             Route::get('/donations/create', [AlumniDonationController::class, 'create'])->name('donations.create');
+            Route::post('/donations/store-manual', [AlumniDonationController::class, 'storeManual'])->name('donations.store-manual');
+            Route::get('/donations/{donation}/receipt', [AlumniDonationController::class, 'receipt'])->name('donations.receipt');
             Route::post('/donations/paystack/initialize', [AlumniDonationController::class, 'initializePaystack'])
                 ->middleware('throttle:10,1')
                 ->name('donations.paystack.initialize');
@@ -187,9 +236,13 @@ Route::middleware('auth')->group(function () {
             Route::put('/profile', [StudentProfileController::class, 'update'])->name('profile.update');
 
             Route::get('/mentorship', [StudentMentorshipRequestController::class, 'index'])->name('mentorship.index');
+            Route::get('/mentorship/alumni/search', [StudentMentorshipRequestController::class, 'searchAlumni'])
+                ->middleware('throttle:30,1')
+                ->name('mentorship.alumni.search');
             Route::post('/mentorship', [StudentMentorshipRequestController::class, 'store'])->name('mentorship.store');
 
-            Route::get('/mentorship-groups', [StudentMentorshipGroupController::class, 'index'])->name('mentorship-groups.index');
+            Route::get('/mentorship-groups', fn () => redirect()->route('chat.index', ['filter' => 'mentorship_group']))
+                ->name('mentorship-groups.index');
         });
     });
 });

@@ -8,6 +8,7 @@ use App\Http\Requests\Alumni\UpdateJobPostRequest;
 use App\Models\AuditLog;
 use App\Models\JobPost;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class JobPostController extends Controller
@@ -30,7 +31,14 @@ class JobPostController extends Controller
     {
         $this->authorize('create', JobPost::class);
 
-        $jobPost = auth()->user()->jobPosts()->make($request->validated());
+        $data = $request->validated();
+        unset($data['flyer']);
+
+        if ($request->hasFile('flyer')) {
+            $data['flyer_path'] = $request->file('flyer')->store('job-posts/flyers', 'public');
+        }
+
+        $jobPost = auth()->user()->jobPosts()->make($data);
         $jobPost->forceFill(['status' => 'active'])->save();
 
         AuditLog::record('job.created', $jobPost);
@@ -50,7 +58,18 @@ class JobPostController extends Controller
     {
         $this->authorize('update', $jobPost);
 
-        $jobPost->update($request->validated());
+        $data = $request->validated();
+        unset($data['flyer']);
+
+        if ($request->hasFile('flyer')) {
+            if ($jobPost->flyer_path) {
+                Storage::disk('public')->delete($jobPost->flyer_path);
+            }
+
+            $data['flyer_path'] = $request->file('flyer')->store('job-posts/flyers', 'public');
+        }
+
+        $jobPost->update($data);
 
         AuditLog::record('job.updated', $jobPost);
 
@@ -63,6 +82,10 @@ class JobPostController extends Controller
         $this->authorize('delete', $jobPost);
 
         AuditLog::record('job.deleted', $jobPost);
+
+        if ($jobPost->flyer_path) {
+            Storage::disk('public')->delete($jobPost->flyer_path);
+        }
 
         $jobPost->delete();
 

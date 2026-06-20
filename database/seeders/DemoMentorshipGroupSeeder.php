@@ -8,7 +8,6 @@ use App\Models\StudentProfile;
 use App\Models\User;
 use App\Services\MentorshipGroupService;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 
 class DemoMentorshipGroupSeeder extends Seeder
 {
@@ -26,7 +25,7 @@ class DemoMentorshipGroupSeeder extends Seeder
 
         $studentTwo = User::firstOrCreate(
             ['email' => '0325060002@htu.edu.gh'],
-            ['name' => 'Ama Boateng', 'password' => Hash::make('password')]
+            ['name' => 'Ama Boateng', 'password' => 'password']
         );
         $studentTwo->forceFill([
             'role' => 'student',
@@ -41,7 +40,7 @@ class DemoMentorshipGroupSeeder extends Seeder
 
         $studentThree = User::firstOrCreate(
             ['email' => '0325060003@htu.edu.gh'],
-            ['name' => 'Kojo Adom', 'password' => Hash::make('password')]
+            ['name' => 'Kojo Adom', 'password' => 'password']
         );
         $studentThree->forceFill([
             'role' => 'student',

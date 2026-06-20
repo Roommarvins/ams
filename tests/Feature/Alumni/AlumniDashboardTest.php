@@ -35,15 +35,17 @@ class AlumniDashboardTest extends TestCase
             ->get(route('alumni.dashboard'));
 
         $response->assertOk();
-        $response->assertSee('ams-portal', false);
-        $response->assertSee('portal-topbar', false);
-        $response->assertSee('Good ', false);
-        $response->assertSee('Jane', false);
+        $response->assertSee('portal-shell', false);
+        $response->assertSee('portalSidebar', false);
+        $response->assertSee('Hello, Jane', false);
         $response->assertSee('Welcome back to the HTU alumni community.');
-        $response->assertSee('portal-dashboard-hero', false);
+        $response->assertSee('admin-greeting', false);
         $response->assertSee('Quick Links');
         $response->assertSee('Latest Announcements');
         $response->assertSee('Discover', false);
         $response->assertSee('Network', false);
+        $response->assertSee('Giving', false);
+        $response->assertDontSee('Edit Profile', false);
+        $response->assertDontSee('Account &amp; Giving', false);
     }
 }

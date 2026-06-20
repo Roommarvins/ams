@@ -17,7 +17,7 @@ class StoreJobPostRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:255'],
             'company' => ['required', 'string', 'max:255'],
-            'type' => ['required', Rule::in(['job', 'internship', 'volunteer'])],
+            'type' => ['required', Rule::in(['job', 'internship', 'volunteer', 'nss'])],
             'description' => ['required', 'string', 'max:10000'],
             'requirements' => ['nullable', 'string', 'max:10000'],
             'application_email' => ['nullable', 'email', 'max:255'],
@@ -26,7 +26,10 @@ class StoreJobPostRequest extends FormRequest
             'contact_name' => ['nullable', 'string', 'max:255'],
             'contact_phone' => ['nullable', 'string', 'max:50'],
             'location' => ['nullable', 'string', 'max:255'],
+            'target_department' => ['nullable', 'string', 'max:255'],
+            'target_program' => ['nullable', 'string', 'max:255'],
             'deadline' => ['nullable', 'date', 'after_or_equal:today'],
+            'flyer' => ['nullable', 'image', 'max:4096'],
         ];
     }
 }

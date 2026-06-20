@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Conversation;
+use App\Models\MentorshipGroup;
 use App\Services\ConversationService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 class ConversationController extends Controller
@@ -13,6 +15,28 @@ class ConversationController extends Controller
     ) {}
 
     public function index(): View
+    {
+        return $this->renderChatHub();
+    }
+
+    public function show(Conversation $conversation): View
+    {
+        $this->authorize('view', $conversation);
+
+        return $this->renderChatHub($conversation);
+    }
+
+    public function redirectIndex(): RedirectResponse
+    {
+        return redirect()->route('chat.index', request()->query());
+    }
+
+    public function redirectShow(Conversation $conversation): RedirectResponse
+    {
+        return redirect()->route('chat.show', $conversation);
+    }
+
+    private function renderChatHub(?Conversation $activeConversation = null): View
     {
         $this->authorize('viewAny', Conversation::class);
 
@@ -29,32 +53,37 @@ class ConversationController extends Controller
 
         $conversationFilter = $filter === 'all' ? null : $filter;
 
-        return view('conversations.index', [
+        if ($activeConversation) {
+            $activeConversation->load([
+                'mentorshipRequest.student',
+                'mentorshipRequest.alumni',
+                'mentorshipGroup.mentor',
+                'mentorshipGroup.members.user',
+                'peerUserLow',
+                'peerUserHigh',
+                'messages' => fn ($messageQuery) => $messageQuery
+                    ->withTrashed()
+                    ->with(['user', 'replyTo.user', 'reactions', 'pollVotes']),
+            ]);
+
+            $this->conversationService->markMessagesAsRead($activeConversation, $user);
+        }
+
+        $pendingMentorGroups = collect();
+        if ($user->isAlumni()) {
+            $pendingMentorGroups = MentorshipGroup::query()
+                ->where('alumni_id', $user->id)
+                ->where('status', MentorshipGroup::STATUS_PENDING_MENTOR)
+                ->orderBy('title')
+                ->get();
+        }
+
+        return view('chat.index', [
             'conversations' => $this->conversationService->conversationsForUser($user, $conversationFilter),
             'filter' => $filter,
-        ]);
-    }
-
-    public function show(Conversation $conversation): View
-    {
-        $this->authorize('view', $conversation);
-
-        $conversation->load([
-            'mentorshipRequest.student',
-            'mentorshipRequest.alumni',
-            'mentorshipGroup.mentor',
-            'mentorshipGroup.members.user',
-            'peerUserLow',
-            'peerUserHigh',
-            'messages.user',
-        ]);
-
-        $this->conversationService->markMessagesAsRead($conversation, auth()->user());
-
-        return view('conversations.show', [
-            'conversation' => $conversation,
-            'otherParticipant' => $conversation->otherParticipant(auth()->user()),
-            'canSend' => auth()->user()->can('sendMessage', $conversation),
+            'activeConversation' => $activeConversation,
+            'canSend' => $activeConversation ? $user->can('sendMessage', $activeConversation) : false,
+            'pendingMentorGroups' => $pendingMentorGroups,
         ]);
     }
 }

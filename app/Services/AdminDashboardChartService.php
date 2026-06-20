@@ -44,7 +44,7 @@ class AdminDashboardChartService
         'cash' => 'Cash',
         'bank' => 'Bank Transfer',
         'mobile_money' => 'Mobile Money',
-        'paystack' => 'Paystack',
+        'card' => 'Card',
     ];
 
     /** @var list<string> */

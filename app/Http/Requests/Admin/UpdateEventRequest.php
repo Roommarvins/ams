@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateEventRequest extends FormRequest
 {
@@ -19,6 +20,16 @@ class UpdateEventRequest extends FormRequest
             'venue' => ['nullable', 'string', 'max:255'],
             'event_date' => ['required', 'date'],
             'capacity' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'flyer' => ['nullable', 'image', 'max:4096'],
+            'is_paid' => ['sometimes', 'boolean'],
+            'ticket_price' => [
+                Rule::requiredIf(fn () => $this->boolean('is_paid')),
+                'nullable',
+                'numeric',
+                'min:0.01',
+                'max:999999.99',
+            ],
+            'currency' => ['nullable', 'string', 'size:3'],
         ];
     }
 }

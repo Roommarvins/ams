@@ -15,7 +15,7 @@ class JobPostListRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'type' => ['nullable', Rule::in(['job', 'internship', 'volunteer'])],
+            'type' => ['nullable', Rule::in(['job', 'internship', 'volunteer', 'nss'])],
         ];
     }
 }

@@ -32,6 +32,14 @@ class MentorshipRequestStatusChanged extends Notification
     {
         $mentorName = $this->mentorshipRequest->alumni?->name ?? 'your mentor';
 
+        $this->mentorshipRequest->loadMissing('conversation');
+
+        $chatUrl = $this->mentorshipRequest->conversation
+            ? route('chat.show', $this->mentorshipRequest->conversation)
+            : ($notifiable->isStudent()
+                ? route('student.mentorship.index')
+                : route('alumni.mentorship.index'));
+
         return [
             'title' => 'Mentorship '.$this->status,
             'body' => match ($this->status) {
@@ -39,9 +47,7 @@ class MentorshipRequestStatusChanged extends Notification
                 'declined' => $mentorName.' declined your mentorship request.',
                 default => 'Your mentorship request was updated.',
             },
-            'url' => $notifiable->isStudent()
-                ? route('student.mentorship.index')
-                : route('alumni.mentorship.index'),
+            'url' => $chatUrl,
         ];
     }
 }

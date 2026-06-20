@@ -12,6 +12,7 @@ class StudentProfile extends Model
 
     protected $fillable = [
         'user_id',
+        'avatar_path',
         'department',
         'program',
         'level',

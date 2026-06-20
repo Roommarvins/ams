@@ -14,6 +14,16 @@ class UpdateDonationRequest extends FormRequest
 
     public function rules(): array
     {
+        $donation = $this->route('donation');
+
+        if ($donation instanceof \App\Models\Donation && $donation->isOnline()) {
+            return [
+                'purpose' => ['required', 'string', 'max:255'],
+                'reference' => ['nullable', 'string', 'max:255'],
+                'donated_at' => ['required', 'date'],
+            ];
+        }
+
         return [
             'user_id' => ['required', 'exists:users,id'],
             'amount' => ['required', 'numeric', 'min:0.01', 'max:999999999.99'],

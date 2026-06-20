@@ -12,7 +12,7 @@
 
 <div class="card admin-card">
     <div class="card-body p-4">
-        <form method="POST" action="{{ route('admin.events.store') }}">
+        <form method="POST" action="{{ route('admin.events.store') }}" enctype="multipart/form-data">
             @csrf
             @include('admin.events._form')
             <div class="mt-4 d-flex gap-2 flex-wrap">

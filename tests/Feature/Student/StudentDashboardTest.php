@@ -35,15 +35,15 @@ class StudentDashboardTest extends TestCase
             ->get(route('student.dashboard'));
 
         $response->assertOk();
-        $response->assertSee('ams-portal', false);
-        $response->assertSee('portal-topbar', false);
-        $response->assertSee('Good ', false);
-        $response->assertSee('Kwame', false);
+        $response->assertSee('portal-shell', false);
+        $response->assertSee('portalSidebar', false);
+        $response->assertSee('Hello, Kwame', false);
         $response->assertSee('Welcome back to the HTU student community.');
-        $response->assertSee('portal-dashboard-hero', false);
+        $response->assertSee('admin-greeting', false);
         $response->assertSee('Quick Links');
         $response->assertSee('Latest Announcements');
         $response->assertSee('Discover', false);
         $response->assertSee('Mentorship', false);
+        $response->assertDontSee('Edit Profile', false);
     }
 }

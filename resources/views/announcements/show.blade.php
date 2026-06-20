@@ -7,14 +7,19 @@
     <a href="{{ route('announcements.index') }}" class="text-decoration-none small">&larr; All announcements</a>
 </div>
 
-<article class="card mb-4">
+<article class="admin-card portal-announcement-show mb-4 overflow-hidden">
+    @if($announcement->coverImageUrl())
+        <div class="portal-announcement-show__hero">
+            <img src="{{ $announcement->coverImageUrl() }}" alt="" class="portal-announcement-cover portal-announcement-show__cover w-100">
+        </div>
+    @endif
     <div class="card-body p-4">
         <h1 class="h3 mb-2">{{ $announcement->title }}</h1>
         <p class="text-muted small mb-4">
             Published {{ $announcement->published_at->format('M d, Y') }}
             by {{ $announcement->creator->name }}
         </p>
-        <div class="mb-4">{!! nl2br(e($announcement->body)) !!}</div>
+        <div class="portal-announcement-show__body mb-4">{!! nl2br(e($announcement->body)) !!}</div>
 
         <div class="d-flex flex-wrap align-items-center gap-3 border-top pt-3">
             <form method="POST" action="{{ route('announcements.like', $announcement) }}">

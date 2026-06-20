@@ -43,7 +43,41 @@ class VerifiedGraduateController extends Controller
             (int) $request->validated('graduation_year')
         );
 
-        $message = "Imported {$result['imported']} graduate record(s).";
+        return $this->redirectWithImportResult($result, 'CSV upload');
+    }
+
+    public function importFromHtuWebsite(VerifiedGraduateImportService $importService): RedirectResponse
+    {
+        $this->authorize('import', VerifiedGraduate::class);
+
+        $result = $importService->importFromUrl(
+            VerifiedGraduateImportService::HTU_2025_URL,
+            2025
+        );
+
+        return $this->redirectWithImportResult($result, 'HTU website import (Class of 2025)');
+    }
+
+    public function importBundledCsv(VerifiedGraduateImportService $importService): RedirectResponse
+    {
+        $this->authorize('import', VerifiedGraduate::class);
+
+        $csvPath = database_path('seeders/data/htu-graduates-2025.csv');
+        $result = $importService->importFromCsvFile($csvPath, 2025);
+
+        return $this->redirectWithImportResult($result, 'Bundled CSV import (Class of 2025)');
+    }
+
+    /**
+     * @param  array{imported: int, skipped: int, errors: list<string>}  $result
+     */
+    private function redirectWithImportResult(array $result, string $sourceLabel): RedirectResponse
+    {
+        if ($result['imported'] === 0 && $result['errors'] !== []) {
+            return back()->with('error', "{$sourceLabel} failed: {$result['errors'][0]}");
+        }
+
+        $message = "{$sourceLabel}: imported {$result['imported']} graduate record(s).";
         if ($result['skipped'] > 0) {
             $message .= " Skipped {$result['skipped']} row(s).";
         }

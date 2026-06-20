@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Alumni;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Alumni\InitializePaystackDonationRequest;
+use App\Http\Requests\Alumni\StoreManualDonationRequest;
 use App\Models\Donation;
 use App\Services\DonationPaymentService;
 use App\Services\PaystackService;
@@ -13,11 +14,47 @@ use Illuminate\View\View;
 
 class DonationController extends Controller
 {
+    public function index(): View
+    {
+        $this->authorize('viewAny', Donation::class);
+
+        $donations = auth()->user()->donations()
+            ->latest('donated_at')
+            ->paginate(15);
+
+        return view('alumni.donations.index', compact('donations'));
+    }
+
     public function create(): View
     {
         $this->authorize('create', Donation::class);
 
-        return view('alumni.donations.create');
+        return view('alumni.donations.create', [
+            'momo' => config('ams.donations.mobile_money'),
+            'bank' => config('ams.donations.bank'),
+        ]);
+    }
+
+    public function storeManual(StoreManualDonationRequest $request): RedirectResponse
+    {
+        $this->authorize('create', Donation::class);
+
+        $validated = $request->validated();
+
+        Donation::create([
+            'user_id' => $request->user()->id,
+            'amount' => $validated['amount'],
+            'purpose' => $validated['purpose'],
+            'payment_method' => $validated['payment_method'],
+            'collection_channel' => 'manual',
+            'payment_status' => 'pending',
+            'payer_reference' => $validated['payer_reference'] ?? null,
+            'receipt_number' => Donation::generateReceiptNumber(),
+            'donated_at' => now(),
+        ]);
+
+        return redirect()->route('alumni.donations.index')
+            ->with('success', 'Your donation has been submitted. An administrator will confirm once payment is verified.');
     }
 
     public function initializePaystack(
@@ -34,7 +71,9 @@ class DonationController extends Controller
             'user_id' => $request->user()->id,
             'amount' => $validated['amount'],
             'purpose' => $validated['purpose'],
-            'payment_method' => 'paystack',
+            'payment_method' => 'card',
+            'collection_channel' => 'online',
+            'payment_gateway' => 'paystack',
             'payment_status' => 'pending',
             'paystack_reference' => $reference,
             'receipt_number' => Donation::generateReceiptNumber(),
@@ -86,7 +125,7 @@ class DonationController extends Controller
 
         $donation = Donation::query()
             ->where('paystack_reference', $reference)
-            ->where('payment_method', 'paystack')
+            ->where('collection_channel', 'online')
             ->where('user_id', auth()->id())
             ->first();
 
@@ -96,7 +135,7 @@ class DonationController extends Controller
         }
 
         if ($donation->payment_status === 'completed') {
-            return redirect()->route('alumni.dashboard')
+            return redirect()->route('alumni.donations.index')
                 ->with('success', 'Payment already confirmed. Receipt '.$donation->receipt_number.' was sent to your email.');
         }
 
@@ -121,7 +160,16 @@ class DonationController extends Controller
                 ->withErrors(['paystack' => $exception->getMessage()]);
         }
 
-        return redirect()->route('alumni.dashboard')
+        return redirect()->route('alumni.donations.index')
             ->with('success', 'Payment successful! Receipt '.$donation->receipt_number.' has been queued to your email.');
+    }
+
+    public function receipt(Donation $donation): View
+    {
+        $this->authorize('view', $donation);
+
+        $donation->load('user');
+
+        return view('admin.donations.receipt', compact('donation'));
     }
 }

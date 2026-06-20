@@ -84,6 +84,7 @@ class AuditLog extends Model
                 'mentorship.accepted',
                 'mentorship.declined',
                 'mentorship.updated',
+                'mentorship.deleted',
             ],
             'Mentorship Groups' => [
                 'mentorship_group.created',
@@ -101,6 +102,7 @@ class AuditLog extends Model
             'Messages' => [
                 'message.sent',
                 'peer.message.sent',
+                'message.deleted',
             ],
         ];
     }

@@ -26,6 +26,7 @@ class DonationPaymentService
 
             $locked->forceFill([
                 'payment_status' => 'completed',
+                'payment_method' => $this->paystack->mapChannelToPaymentMethod($verification),
                 'gateway_reference' => $this->paystack->extractGatewayReference($verification),
                 'donated_at' => now(),
             ])->save();

@@ -26,3 +26,17 @@ Placeholder SVG avatars for seeded spotlight users. Replace any file with a real
 Spotlight alumni photos (`francis-gagnaglo.jpg`, `kwadwo-sheldon.jpg`) are real images with attribution above; other alumni files remain local illustrated placeholders.
 
 Uploaded user avatars are stored under `storage/app/public/avatars/` (requires `php artisan storage:link`).
+
+## Illustrations (`illustrations/`)
+Minimal SVG placeholders for portal empty states, event cards, and hero sections. Primary fill uses HTU navy (`#1a3a6b`). Replace with custom artwork as needed; keep filenames stable so Blade references stay valid.
+
+| File | Used for |
+|------|----------|
+| `empty-mentorship.svg` | Mentorship tables with no rows |
+| `empty-chat.svg` | Chat hub with no conversations |
+| `empty-search.svg` | Jobs/opportunities empty state |
+| `hero-community.svg` | Featured announcement hero |
+| `event-default.svg` | Event card placeholder (generic) |
+| `event-workshop.svg` | Event card placeholder (workshops, seminars) |
+| `event-gala.svg` | Event card placeholder (galas, reunions) |
+| `mentorship-handshake.svg` | Mentorship request form accent |

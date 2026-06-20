@@ -29,6 +29,25 @@ class DonationPolicy
 
     public function delete(User $user, Donation $donation): bool
     {
-        return $user->isAdmin();
+        if (! $user->isAdmin()) {
+            return false;
+        }
+
+        return ! $donation->isOnline() && ! $donation->isVoided();
+    }
+
+    public function void(User $user, Donation $donation): bool
+    {
+        return $user->isAdmin()
+            && ! $donation->isVoided()
+            && $donation->payment_status === 'completed';
+    }
+
+    public function confirm(User $user, Donation $donation): bool
+    {
+        return $user->isAdmin()
+            && ! $donation->isVoided()
+            && $donation->isPending()
+            && $donation->collection_channel === 'manual';
     }
 }

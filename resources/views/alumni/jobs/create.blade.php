@@ -10,7 +10,7 @@
 
 <div class="card">
     <div class="card-body p-4">
-        <form method="POST" action="{{ route('alumni.jobs.store') }}">
+        <form method="POST" action="{{ route('alumni.jobs.store') }}" enctype="multipart/form-data">
             @csrf
             @include('alumni.jobs._form')
             <div class="mt-4 d-flex gap-2 flex-wrap">

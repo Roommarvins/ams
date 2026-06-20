@@ -37,7 +37,7 @@ class AdminDashboardTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('admin-shell', false);
-        $response->assertSee('Good ', false);
+        $response->assertSee('Hello,', false);
         $response->assertSee($admin->name);
         $response->assertSee('Overview');
         $response->assertSee('New Registrations (Last 6 Months)');
@@ -65,9 +65,11 @@ class AdminDashboardTest extends TestCase
         $response = $this->actingAs($admin)
             ->get(route('admin.dashboard'));
 
-        $response->assertSee('Total Users');
+        $response->assertSee('Registered Users');
+        $response->assertSee('Platform accounts');
         $response->assertSee('Pending Approvals');
         $response->assertSee('Verified Graduates');
+        $response->assertSee('Official graduation roster');
         $response->assertSee('admin-kpi-strip', false);
         $response->assertSee('data-sparkline', false);
         $response->assertSee('Quick Links');

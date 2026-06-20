@@ -7,9 +7,11 @@ use App\Models\Conversation;
 use App\Models\JobPost;
 use App\Models\MentorshipGroup;
 use App\Models\MentorshipRequest;
+use App\Models\Message;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -28,6 +30,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if ($this->app->environment('local') && request()->header('X-Forwarded-Proto') === 'https') {
+            URL::forceScheme('https');
+        }
+
         Event::listen(Verified::class, AutoApproveStudentOnEmailVerified::class);
 
         Route::bind('mentorshipRequest', function (string $value) {
@@ -91,6 +97,19 @@ class AppServiceProvider extends ServiceProvider
                 });
 
             return $query->firstOrFail();
+        });
+
+        Route::bind('message', function (string $value) {
+            $conversation = request()->route('conversation');
+
+            if (! $conversation instanceof Conversation) {
+                abort(404);
+            }
+
+            return Message::withTrashed()
+                ->where('conversation_id', $conversation->id)
+                ->where('id', $value)
+                ->firstOrFail();
         });
 
         View::composer('layouts.ams', function ($view) {

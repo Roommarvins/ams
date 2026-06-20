@@ -15,9 +15,26 @@
 
 <div class="card admin-card mb-4">
     <div class="card-header bg-white">
-        <h2 class="h6 mb-0">Import CSV</h2>
+        <h2 class="h6 mb-0">Bulk import</h2>
     </div>
     <div class="card-body">
+        <p class="text-muted small mb-3">Import the HTU Class of 2025 graduation list without uploading a file.</p>
+        <div class="d-flex flex-wrap gap-2 mb-4">
+            <form method="POST" action="{{ route('admin.verified-graduates.import.htu-website') }}" class="d-inline">
+                @csrf
+                <button type="submit" class="btn btn-outline-primary" onclick="return confirm('Fetch and import graduates from the HTU website? This may take a minute.');">
+                    Import from HTU website
+                </button>
+            </form>
+            <form method="POST" action="{{ route('admin.verified-graduates.import.bundled-csv') }}" class="d-inline">
+                @csrf
+                <button type="submit" class="btn btn-outline-secondary" onclick="return confirm('Import graduates from the bundled Class of 2025 CSV?');">
+                    Import bundled CSV
+                </button>
+            </form>
+        </div>
+        <hr class="my-4">
+        <h3 class="h6 mb-3">Manual CSV upload</h3>
         <form method="POST" action="{{ route('admin.verified-graduates.import') }}" enctype="multipart/form-data" class="row g-3 align-items-end">
             @csrf
             <div class="col-md-4">

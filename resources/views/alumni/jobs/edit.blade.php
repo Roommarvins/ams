@@ -10,7 +10,7 @@
 
 <div class="card">
     <div class="card-body p-4">
-        <form method="POST" action="{{ route('alumni.jobs.update', $job) }}">
+        <form method="POST" action="{{ route('alumni.jobs.update', $job) }}" enctype="multipart/form-data">
             @csrf
             @method('PUT')
             @include('alumni.jobs._form', ['job' => $job])

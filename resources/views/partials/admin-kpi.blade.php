@@ -1,5 +1,9 @@
 <div class="col-6 col-md-4 col-lg-3">
-    <div class="admin-kpi-card h-100{{ !empty($highlight) ? ' admin-kpi-card--highlight' : '' }}">
+    @if(!empty($href))
+        <a href="{{ $href }}" class="admin-kpi-card admin-kpi-card--link h-100 text-decoration-none">
+    @else
+        <div class="admin-kpi-card h-100">
+    @endif
         <div class="admin-kpi-card__body">
             <div class="admin-kpi-card__meta">
                 @isset($icon)
@@ -25,5 +29,9 @@
                 </div>
             @endif
         </div>
-    </div>
+    @if(!empty($href))
+        </a>
+    @else
+        </div>
+    @endif
 </div>

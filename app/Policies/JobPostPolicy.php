@@ -19,7 +19,7 @@ class JobPostPolicy
 
     public function create(User $user): bool
     {
-        return $user->isAlumni();
+        return $user->isAlumni() || $user->isAdmin();
     }
 
     public function update(User $user, JobPost $jobPost): bool

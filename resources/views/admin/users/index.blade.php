@@ -5,12 +5,12 @@
 @section('content')
 @include('partials.admin.page-header', [
     'title' => 'All Users',
-    'subtitle' => 'Browse and filter registered accounts by role and status.',
+    'subtitle' => 'Browse, create, and manage registered accounts.',
 ])
-<div class="d-flex justify-content-end mb-3">
-    <a href="{{ route('admin.users.pending') }}" class="btn btn-secondary btn-sm">
-        Pending Approvals
-    </a>
+
+<div class="d-flex justify-content-end gap-2 mb-3">
+    <a href="{{ route('admin.users.create') }}" class="btn btn-primary btn-sm">Create user</a>
+    <a href="{{ route('admin.users.pending') }}" class="btn btn-secondary btn-sm">Pending approvals</a>
 </div>
 
 <div class="admin-card mb-4">
@@ -55,6 +55,7 @@
                     <th>Role</th>
                     <th>Status</th>
                     <th>Joined</th>
+                    <th class="text-end">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -72,10 +73,20 @@
                         <td>@include('partials.admin.role-badge', ['role' => $user->role])</td>
                         <td>@include('partials.admin.status-badge', ['status' => $user->status])</td>
                         <td>{{ $user->created_at->format('M d, Y') }}</td>
+                        <td class="text-end text-nowrap">
+                            <a href="{{ route('admin.users.edit', $user) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                            @can('delete', $user)
+                                <form method="POST" action="{{ route('admin.users.destroy', $user) }}" class="d-inline" onsubmit="return confirm('Delete {{ $user->name }}? This cannot be undone.')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            @endcan
+                        </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="4">
+                        <td colspan="5">
                             <div class="ams-empty-state">
                                 No users found.
                             </div>

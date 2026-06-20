@@ -24,6 +24,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     @include('partials.lucide-scripts')
+    <script src="{{ asset('js/theme-toggle.js') }}"></script>
     <script src="{{ asset('js/admin-ui.js') }}"></script>
     @stack('scripts')
 </body>

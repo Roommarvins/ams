@@ -11,6 +11,38 @@ class UserPolicy
         return $user->isAdmin();
     }
 
+    public function view(User $user, User $target): bool
+    {
+        return $user->isAdmin();
+    }
+
+    public function create(User $user): bool
+    {
+        return $user->isAdmin();
+    }
+
+    public function update(User $user, User $target): bool
+    {
+        return $user->isAdmin();
+    }
+
+    public function delete(User $user, User $target): bool
+    {
+        if (! $user->isAdmin()) {
+            return false;
+        }
+
+        if ($user->id === $target->id) {
+            return false;
+        }
+
+        if ($target->isAdmin() && User::where('role', 'admin')->count() <= 1) {
+            return false;
+        }
+
+        return true;
+    }
+
     public function viewDirectory(User $user): bool
     {
         return $user->isAdmin();

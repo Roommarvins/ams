@@ -2,36 +2,87 @@
     'use strict';
 
     function initSidebarToggle() {
-        var toggle = document.getElementById('adminSidebarToggle');
-        var backdrop = document.getElementById('adminSidebarBackdrop');
+        var toggle = document.getElementById('adminSidebarToggle') || document.getElementById('portalSidebarToggle');
+        var backdrop = document.getElementById('adminSidebarBackdrop') || document.getElementById('portalSidebarBackdrop');
         var shell = document.body;
+        var STORAGE_KEY = 'ams-sidebar-collapsed';
+        var DESKTOP_BREAKPOINT = 992;
 
         if (!toggle || !shell.classList.contains('admin-shell')) {
             return;
         }
 
-        function setOpen(open) {
-            shell.classList.toggle('admin-sidebar-open', open);
-            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-            if (backdrop) {
-                backdrop.hidden = !open;
+        function isDesktop() {
+            return window.innerWidth >= DESKTOP_BREAKPOINT;
+        }
+
+        function readCollapsedPreference() {
+            try {
+                return localStorage.getItem(STORAGE_KEY) === 'true';
+            } catch (error) {
+                return false;
             }
         }
 
+        function persistCollapsedPreference(collapsed) {
+            try {
+                localStorage.setItem(STORAGE_KEY, collapsed ? 'true' : 'false');
+            } catch (error) {
+                // Ignore storage errors (private browsing, quota, etc.)
+            }
+        }
+
+        function updateAria() {
+            var expanded = isDesktop()
+                ? !shell.classList.contains('admin-sidebar-collapsed')
+                : shell.classList.contains('admin-sidebar-open');
+            toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        }
+
+        function setMobileOpen(open) {
+            shell.classList.toggle('admin-sidebar-open', open);
+            if (backdrop) {
+                backdrop.hidden = !open;
+            }
+            updateAria();
+        }
+
+        function setDesktopCollapsed(collapsed) {
+            shell.classList.toggle('admin-sidebar-collapsed', collapsed);
+            persistCollapsedPreference(collapsed);
+            updateAria();
+        }
+
+        function applyResponsiveState() {
+            if (isDesktop()) {
+                setMobileOpen(false);
+                setDesktopCollapsed(readCollapsedPreference());
+            } else {
+                shell.classList.remove('admin-sidebar-collapsed');
+                setMobileOpen(false);
+            }
+        }
+
+        applyResponsiveState();
+
         toggle.addEventListener('click', function () {
-            setOpen(!shell.classList.contains('admin-sidebar-open'));
+            if (isDesktop()) {
+                setDesktopCollapsed(!shell.classList.contains('admin-sidebar-collapsed'));
+            } else {
+                setMobileOpen(!shell.classList.contains('admin-sidebar-open'));
+            }
         });
 
         if (backdrop) {
             backdrop.addEventListener('click', function () {
-                setOpen(false);
+                setMobileOpen(false);
             });
         }
 
+        var resizeTimer;
         window.addEventListener('resize', function () {
-            if (window.innerWidth >= 992) {
-                setOpen(false);
-            }
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(applyResponsiveState, 100);
         });
     }
 

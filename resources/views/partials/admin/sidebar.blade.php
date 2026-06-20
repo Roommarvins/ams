@@ -13,6 +13,7 @@
     $usersItems = [
         $navLink('admin.users.pending', 'admin.users.pending', 'clock', 'Pending Users'),
         $navLink('admin.users.index', 'admin.users.index', 'users', 'All Users'),
+        $navLink('admin.users.create', 'admin.users.create', 'user-plus', 'Create User'),
         $navLink('admin.alumni.*', 'admin.alumni.index', 'graduation-cap', 'Alumni Directory'),
     ];
 
